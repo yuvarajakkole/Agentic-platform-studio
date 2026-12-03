@@ -1,0 +1,398 @@
+
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  /* Palette shared with Agentic-skills (frontend/src/index.css). Keep the
+     two in step: these are the same tokens with the same values, so the
+     products read as one. Note --accent equals --primary by design — the
+     system has a single brand hue, which is why nothing here gradients
+     between two of them. */
+  :root {
+    /* Core palette — app canvas is a very light neutral */
+    --background: 220 25% 97%;
+    --foreground: 222 47% 11%;
+
+    /* Cards & surfaces — white with hairline borders */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* Primary — enterprise indigo */
+    --primary: 243 70% 52%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary — subtle fill for inputs/hover */
+    --secondary: 220 20% 95%;
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 220 16% 93%;
+    --muted-foreground: 220 10% 42%;
+
+    /* Accent — same family as primary */
+    --accent: 243 70% 52%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 15% 88%;
+    --input: 220 15% 88%;
+    --ring: 243 70% 52%;
+
+    --success: 152 60% 32%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 36 90% 38%;
+    --warning-foreground: 0 0% 100%;
+
+    /* Radius — slightly tighter for enterprise density */
+    --radius: 0.5rem;
+
+    /* Sidebar — clean white rail with a hairline border */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 243 70% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 20% 95%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 220 15% 88%;
+    --sidebar-ring: 243 70% 52%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 220 15% 18%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 220 10% 22%;
+    --muted-foreground: 215 15% 65%;
+
+    --accent: 190 100% 60%;
+    --accent-foreground: 220 25% 8%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  /* Vizual-inspired gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent;
+  }
+
+  /* Modern card with subtle shadow */
+  .card-modern {
+    @apply bg-card border border-border/50 rounded-xl shadow-sm hover:shadow-md transition-all duration-200;
+  }
+
+  /* Elevated card for important content */
+  .card-elevated {
+    @apply bg-card border border-border/50 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300;
+  }
+
+  /* Glass effect for overlays */
+  .glass-effect {
+    backdrop-filter: blur(16px) saturate(180%);
+    background-color: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  /* Modern button styles */
+  .btn-gradient {
+    @apply bg-gradient-to-r from-primary to-accent text-primary-foreground font-medium px-6 py-3 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:scale-105;
+  }
+
+  /* Subtle glow effect */
+  .glow-subtle {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.1);
+  }
+
+  /* Dark panel like Vizual's right side */
+  .dark-panel {
+    @apply bg-slate-900 text-slate-100 rounded-xl border border-slate-800;
+  }
+
+  /* Enhanced sidebar styling */
+  .sidebar-brand {
+    background: linear-gradient(135deg, hsl(var(--sidebar-primary)), hsl(var(--sidebar-accent)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Premium dark purple sidebar gradient background */
+  /* Retained for the marketing pages only; the app rail is now a plain
+     white surface driven by --sidebar-background. */
+  .sidebar-gradient {
+    background: hsl(var(--sidebar-background));
+    position: relative;
+  }
+
+  /* Subtle overlay for extra premium feel */
+  .sidebar-gradient::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, 
+      rgba(124, 58, 237, 0.03) 0%,
+      transparent 50%,
+      rgba(139, 92, 246, 0.02) 100%);
+    pointer-events: none;
+  }
+
+  /* Sidebar navigation item hover effect */
+  .sidebar-nav-item {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sidebar-nav-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transition: left 0.5s;
+  }
+
+  .sidebar-nav-item:hover::before {
+    left: 100%;
+  }
+
+  /* Fix for dropdown visibility in modals - AGGRESSIVE OVERRIDES */
+  [data-radix-select-content] {
+    z-index: 99999 !important;
+    background-color: white !important;
+    color: black !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: block !important;
+  }
+
+  [data-radix-select-item] {
+    color: black !important;
+    background-color: transparent !important;
+    padding: 8px 40px 8px 12px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    position: relative !important;
+  }
+
+  /* Hide all default Radix tick marks in dropdown - TARGET DROPDOWN SPECIFICALLY */
+  [data-radix-select-content] [data-radix-select-item] [data-radix-select-item-indicator],
+  [data-radix-select-content] [data-radix-select-item] span[data-radix-select-item-indicator],
+  [data-radix-select-content] [data-radix-select-item] svg,
+  [data-radix-select-content] [data-radix-select-item] *[data-radix-select-item-indicator],
+  [data-radix-select-content] [data-radix-select-item] > span:last-child:not(.flex),
+  [data-radix-select-content] [data-radix-select-item]::before,
+  [data-radix-select-content] [data-radix-select-item]::after {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    position: absolute !important;
+    left: -9999px !important;
+    content: none !important;
+  }
+
+  /* Target dropdown items specifically */
+  [data-radix-select-content] [data-radix-select-item] {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  /* Force hide any checkmark or tick elements in dropdown */
+  [data-radix-select-content] [data-radix-select-item] [role="img"],
+  [data-radix-select-content] [data-radix-select-item] .lucide,
+  [data-radix-select-content] [data-radix-select-item] .icon,
+  [data-radix-select-content] [data-radix-select-item] .check {
+    display: none !important;
+  }
+
+  /* Override any potential pseudo elements in dropdown */
+  [data-radix-select-content] [data-radix-select-item] *::before,
+  [data-radix-select-content] [data-radix-select-item] *::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  /* Hide any positioned absolute elements that might be tick marks */
+  [data-radix-select-content] [data-radix-select-item] > *:last-child:not(.flex) {
+    display: none !important;
+  }
+
+  [data-radix-select-item]:hover,
+  [data-radix-select-item][data-highlighted] {
+    background-color: #f1f5f9 !important;
+    color: black !important;
+  }
+
+  [data-radix-select-item][data-disabled] {
+    color: #6b7280 !important;
+    opacity: 0.5 !important;
+  }
+
+  /* Ensure modal content doesn't clip dropdowns */
+  [data-radix-dialog-content] {
+    overflow: visible !important;
+  }
+
+  /* Portal container for dropdowns */
+  [data-radix-portal] {
+    z-index: 99999 !important;
+  }
+}
+
+/* Agenticstudio specific utilities */
+@layer components {
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium
+           text-muted-foreground hover:bg-secondary hover:text-foreground
+           transition-colors duration-150 cursor-pointer;
+  }
+
+  /* A tint rather than a solid fill, matching the reference app. */
+  .sidebar-item-active {
+    @apply text-primary hover:text-primary;
+    background: hsl(var(--primary) / 0.08);
+  }
+
+  .stat-card {
+    @apply bg-card rounded-xl p-6 shadow-sm border border-border/50 
+           hover:shadow-md transition-shadow duration-200;
+  }
+
+  .agent-card {
+    @apply bg-card rounded-xl p-5 shadow-sm border border-border/50 
+           hover:shadow-md hover:border-primary/30 transition-all duration-200;
+  }
+
+  .page-header {
+    @apply text-3xl font-bold text-foreground;
+  }
+
+  .page-subtitle {
+    @apply text-muted-foreground mt-1;
+  }
+
+  .step-indicator {
+    @apply w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold
+           transition-all duration-300;
+  }
+
+  .step-active {
+    @apply bg-primary text-primary-foreground shadow-glow;
+  }
+
+  .step-completed {
+    @apply bg-success text-success-foreground;
+  }
+
+  .step-pending {
+    @apply bg-muted text-muted-foreground;
+  }
+
+  .input-label {
+    @apply text-sm font-medium text-foreground mb-2 block;
+  }
+
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-sm rounded-xl border border-border/50 shadow-lg;
+  }
+}
+
+@layer utilities {
+  .shadow-glow {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.15);
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.4s ease-out;
+  }
+
+  .animate-slide-in-left {
+    animation: slideInLeft 0.3s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { 
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to { 
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slideInLeft {
+    from { 
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    to { 
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# =============================================================================
+# Standalone override for VMs that already have telco-api / telco-mcp running
+# (e.g. instance-20260531-091924, where those two containers already exist
+# from a prior deploy, bound to host ports 8001/8002).
+#
+# Deploys ONLY agentic-studio, using host networking so its `localhost`
+# TELCO_SERVER_URL / VITE_TELCO_MCP_SERVER_URL defaults (from server/.env)
+# correctly reach the already-published telco-api/telco-mcp on this same
+# host — no changes to those existing containers needed.
+#
+# Usage:
+#   docker compose -f docker-compose.vm-standalone.yml up -d --build
+# =============================================================================
+
+services:
+  agentic-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agentic-studio:latest
+    container_name: agentic_studio
+    network_mode: host
+    env_file:
+      - ./server/.env
+    environment:
+      - PORT=8005
+      - BASE_URL=http://0.0.0.0:8005
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8005"]
+    restart: unless-stopped

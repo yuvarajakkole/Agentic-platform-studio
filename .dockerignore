@@ -1,0 +1,13 @@
+node_modules
+dist
+.venv
+__pycache__
+.git
+.github
+.env
+*.log
+*.md
+.DS_Store
+server/node_modules
+server/__pycache__
+server/.env
