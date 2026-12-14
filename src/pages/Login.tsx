@@ -22,7 +22,7 @@ const Login = () => {
     
     if (success) {
       toast.success('Welcome back!');
-      navigate('/dashboard');
+      navigate('/workspace');
     } else {
       toast.error('Invalid credentials. Please try again.');
     }

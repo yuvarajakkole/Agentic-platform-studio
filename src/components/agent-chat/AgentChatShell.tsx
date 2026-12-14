@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Bot, PanelLeft, PanelRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -41,8 +43,10 @@ const AgentChatShell = ({
   agentDescription,
   agentDomain,
 }: AgentChatShellProps) => {
+  const queryClient = useQueryClient();
   const [railOpen, setRailOpen] = useState(true);
   const [logsCollapsed, setLogsCollapsed] = useState(false);
+  const [searchParams] = useSearchParams();
 
   const {
     conversations,
@@ -60,10 +64,21 @@ const AgentChatShell = ({
   const streamingText = useStreamingText();
   const isThinking = useIsThinking();
   const isStreaming = useIsStreaming();
+  const routedConversationId = searchParams.get('conversationId');
+  const startFresh = searchParams.get('new') === '1';
+
+  useEffect(() => {
+    if (routedConversationId) {
+      void selectConversation(routedConversationId);
+    } else if (startFresh) {
+      startNewChat();
+    }
+  }, [routedConversationId, startFresh, selectConversation, startNewChat]);
 
   const handleDelete = async (conversationId: string) => {
     try {
       await deleteConversation(conversationId);
+      void queryClient.invalidateQueries({ queryKey: ['sidebar-recent-history'] });
     } finally {
       if (conversationId === activeConversationId) startNewChat();
       await refreshConversations();

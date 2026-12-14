@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   REPLY_AGENT,
   fetchTurnLogs,
@@ -28,6 +29,7 @@ const newId = () =>
  * agree about what "the reply" meant.
  */
 export function useAgentChat(agentId: string) {
+  const queryClient = useQueryClient();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loadingConversations, setLoadingConversations] = useState(false);
 
@@ -117,6 +119,7 @@ export function useAgentChat(agentId: string) {
             s.endStream();
             inFlight.current = false;
             void refreshConversations();
+            void queryClient.invalidateQueries({ queryKey: ['sidebar-recent-history'] });
           },
           onError: (message) => {
             const s = store.getState();
@@ -137,7 +140,7 @@ export function useAgentChat(agentId: string) {
         controller.signal
       );
     },
-    [agentId, refreshConversations, routeEvent, store]
+    [agentId, queryClient, refreshConversations, routeEvent, store]
   );
 
   const send = useCallback(

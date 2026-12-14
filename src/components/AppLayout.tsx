@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 import Sidebar from './Sidebar';
 import LogoutDialog from './LogoutDialog';
+import ThemeToggle from './ThemeToggle';
 import { useState } from 'react';
 
 interface AppLayoutProps {
@@ -51,11 +52,19 @@ const AppLayout = ({ children, contentClassName, fillViewport = false }: AppLayo
       )}
     >
       <Sidebar onLogoutClick={() => setShowLogoutDialog(true)} />
-      <main className={cn('flex-1', fillViewport ? 'overflow-hidden' : 'overflow-auto')}>
+      <main
+        className={cn(
+          'flex min-w-0 flex-1 flex-col',
+          fillViewport ? 'overflow-hidden' : 'min-h-screen overflow-auto'
+        )}
+      >
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-end border-b border-border/70 bg-background/90 px-6 backdrop-blur">
+          <ThemeToggle />
+        </header>
         <div
           className={cn(
-            'p-8 animate-fade-in',
-            fillViewport && 'h-full',
+            'min-h-0 flex-1 p-8 animate-fade-in',
+            fillViewport && 'overflow-hidden',
             contentClassName
           )}
         >
