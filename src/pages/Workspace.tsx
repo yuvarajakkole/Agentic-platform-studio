@@ -29,30 +29,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { cn } from '@/lib/utils';
 
-const DEMO_PROMPT =
-  'Build a customer support agent that tracks orders, answers delivery questions, and asks for an order ID and email before looking up an order. It must never reveal another customer’s information.';
-
-const DEMO_DRAFT: AgentDraft = {
-  understanding:
-    'Helps customers check order status and delivery details, while protecting each customer’s account information.',
-  name: 'Order Support Assistant',
-  capabilities: [
-    {
-      label: 'Track an order',
-      description: 'Find the current order status and estimated delivery date.',
-      tool: null,
-    },
-    {
-      label: 'Answer delivery questions',
-      description: 'Explain shipping progress and the next expected delivery step.',
-      tool: null,
-    },
-  ],
-  requiredInfo: ['Order ID', 'Email address'],
-  guardrails: ['Never reveal another customer’s order or personal information.'],
-  responseStyle: 'Friendly',
-  droppedTools: [],
-};
+import Ontology from '@/ontology-agent/Ontology';
+import { scenarios, type Scenario } from '@/ontology-agent/example';
 
 const MAX_FILE_BYTES = 100_000;
 const MAX_TOTAL_FILE_BYTES = 250_000;
@@ -91,78 +69,6 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-interface OntologyPanelProps {
-  draft: AgentDraft | null;
-}
-
-const OntologyPanel = ({ draft }: OntologyPanelProps) => {
-  const nodes = draft
-    ? [
-        draft.name || 'New workforce',
-        draft.capabilities[0]?.label || 'Capabilities',
-        draft.requiredInfo[0] || 'Inputs',
-        draft.capabilities[1]?.label || 'Tools & data',
-      ]
-    : ['New workforce', 'Capabilities', 'Inputs', 'Tools & data'];
-
-  return (
-    <aside className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-foreground">Ontology</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Agent concept map</p>
-        </div>
-        <span className="rounded-full bg-secondary px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Preview
-        </span>
-      </div>
-
-      <div className="relative mt-5 flex min-h-56 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-background/70 p-4">
-        <svg
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full text-primary/30"
-          viewBox="0 0 300 210"
-          preserveAspectRatio="none"
-        >
-          <line x1="150" y1="52" x2="70" y2="145" stroke="currentColor" strokeWidth="2" />
-          <line x1="150" y1="52" x2="230" y2="145" stroke="currentColor" strokeWidth="2" />
-          <line x1="70" y1="145" x2="230" y2="145" stroke="currentColor" strokeWidth="2" />
-        </svg>
-        <div className="relative grid w-full grid-cols-2 gap-x-4 gap-y-12">
-          {nodes.map((node, index) => (
-            <div
-              key={`${index}-${node}`}
-              className={cn(
-                'mx-auto flex min-h-11 max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-xs shadow-sm',
-                index === 0
-                  ? 'col-span-2 border-primary/30 bg-primary/10 font-semibold text-primary'
-                  : 'border-border bg-card text-foreground'
-              )}
-            >
-              <span
-                className={cn(
-                  'h-2 w-2 shrink-0 rounded-full',
-                  index === 0 ? 'bg-primary' : 'bg-muted-foreground/50'
-                )}
-              />
-              <span className="max-w-40 truncate">{node}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 flex gap-2 rounded-lg bg-secondary/60 p-3">
-        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {draft
-            ? 'A visual preview from the current draft. Ontology data services are not connected yet.'
-            : 'Reserved for the future ontology service. This preview is generated from UI data only.'}
-        </p>
-      </div>
-    </aside>
-  );
-};
-
 const Workspace = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const addAgent = useAgentStore((state) => state.addAgent);
@@ -192,7 +98,8 @@ const Workspace = () => {
   const [drafting, setDrafting] = useState(false);
   const [refining, setRefining] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [sampleMode, setSampleMode] = useState(false);
+  const [example, setExample] = useState<Scenario>();
+  const sampleMode = !!example;
   const [requestText, setRequestText] = useState('');
   const [pendingAgent, setPendingAgent] = useState<AgentPlatform | null>(null);
   const [savedAgentId, setSavedAgentId] = useState<string | null>(null);
@@ -251,15 +158,23 @@ const Workspace = () => {
     };
   }, [isAuthenticated, loadTools]);
 
-  const loadExample = () => {
-    setDomain('Retail');
-    setPrompt(DEMO_PROMPT);
-    setRequestText(DEMO_PROMPT);
-    setDraft(DEMO_DRAFT);
+  const thread = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const latest = thread.current?.querySelector('[data-latest="true"]');
+    if (latest) latest.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    else thread.current?.scrollTo({ top: 0 });
+  }, [requestText, instructions]);
+
+  const loadExample = (item: Scenario) => {
+    setDomain(item.domain);
+    setPrompt('');
+    thread.current?.scrollTo({ top: 0 });
+    setRequestText(item.prompt);
+    setDraft(structuredClone(item.draft));
     setSelectedTools(new Set());
     setReferenceFiles([]);
     setInstructions([]);
-    setSampleMode(true);
+    setExample(item);
     setPendingAgent(null);
     setSavedAgentId(null);
     textareaRef.current?.focus();
@@ -271,7 +186,7 @@ const Workspace = () => {
     setDraft(null);
     setReferenceFiles([]);
     setInstructions([]);
-    setSampleMode(false);
+    setExample(undefined);
     setPendingAgent(null);
     setSavedAgentId(null);
   };
@@ -352,6 +267,17 @@ const Workspace = () => {
       return;
     }
 
+    if (drafting || saving || refining) return;
+    if (editing) {
+      await handleRefine(trimmed, undefined, true);
+      return;
+    }
+    const match = scenarios.find(item => item.prompt === trimmed && item.domain === domain);
+    if (match && !referenceFiles.length && !sampleMode) {
+      loadExample(match);
+      return;
+    }
+
     const fileContext = referenceFiles
       .map((file) => `Reference file: ${file.name}\n${file.content}`)
       .join('\n\n');
@@ -360,7 +286,7 @@ const Workspace = () => {
     setDrafting(true);
     setDraft(null);
     setRequestText(trimmed);
-    setSampleMode(false);
+    setExample(undefined);
     setSavedAgentId(null);
     setPendingAgent(null);
     setInstructions([]);
@@ -384,7 +310,7 @@ const Workspace = () => {
     }
   };
 
-  const handleRefine = async (instruction: string, section?: RefineSection) => {
+  const handleRefine = async (instruction: string, section?: RefineSection, fromComposer = false) => {
     if (!draft || sampleMode) {
       toast.info('Send a request to generate a live draft before refining the example.');
       return;
@@ -400,6 +326,7 @@ const Workspace = () => {
         previousInstructions: instructions,
       });
       setDraft(updated);
+      if (fromComposer) setPrompt('');
       setInstructions((current) => [...current, instruction]);
       setSelectedTools((current) => {
         const next = new Set(current);
@@ -458,39 +385,25 @@ const Workspace = () => {
     }
   };
 
+  const editing = Boolean(draft && !sampleMode && !savedAgentId && !pendingAgent);
   return (
-    <AppLayout contentClassName="p-4 sm:p-6">
-      <div className="mx-auto flex min-h-full w-full max-w-[1500px] flex-col">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              <Sparkles className="h-3.5 w-3.5" />
-              Agent workspace
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              What should we build today?
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Describe the workforce you need. Review its capabilities, tools, and guardrails here
-              before saving it.
-            </p>
-          </div>
-          <Button type="button" variant="outline" onClick={startNewRequest} className="gap-2">
-            <Plus className="h-4 w-4" />
-            New request
+    <AppLayout fillViewport contentClassName="p-0">
+      <div className="mx-auto flex h-full w-full max-w-[1550px] flex-col px-3 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between gap-2 py-3">
+          <h1 className="flex items-center gap-2 font-semibold"><Sparkles size={18} className="text-primary" /> Agent workspace</h1>
+          <Button type="button" size="sm" variant="outline" disabled={drafting || refining || saving} onClick={startNewRequest}>
+            <Plus size={15} /> New request
           </Button>
         </div>
-
-        <div className="grid flex-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="min-w-0">
+        <div ref={thread} role="region" aria-label="Design conversation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-4">
             {!requestText && !draft && !drafting && (
-              <div className="mb-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+              <div className="mt-4 rounded-3xl bg-gradient-to-b from-primary/10 to-transparent p-5 sm:p-10">
                 <div className="mx-auto max-w-2xl text-center">
                   <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <Bot className="h-7 w-7" />
                   </div>
-                  <h2 className="text-lg font-semibold text-foreground">
-                    Start with a conversation
+                  <h2 className="text-2xl font-semibold text-foreground">
+                    What should we build today?
                   </h2>
                   <p className="mt-2 text-sm text-muted-foreground">
                     Explain the task, who the agent helps, and any rules it must follow.
@@ -514,20 +427,34 @@ const Workspace = () => {
                     >
                       Sales qualification agent
                     </button>
-                    <button
-                      type="button"
-                      onClick={loadExample}
-                      className="rounded-full border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
-                    >
-                      Show example input & output
-                    </button>
                   </div>
                 </div>
               </div>
             )}
 
+            {!requestText && (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {scenarios.map(item => (
+                  <article key={item.domain} className="flex flex-col rounded-2xl border bg-card p-4 shadow-sm">
+                    <div className="flex justify-between text-xs font-medium text-primary">
+                      {item.domain}<span>{item.stages.length ? item.stages.flat().length + ' agents' : '1 agent'}</span>
+                    </div>
+                    <h3 className="my-2 font-semibold">{item.draft.name}</h3>
+                    <p className="flex-1 text-sm text-muted-foreground">{item.prompt}</p>
+                    <div className="mt-3 flex gap-2">
+                      <Button size="sm" onClick={() => loadExample(item)}>Preview</Button>
+                      <Button size="sm" variant="outline" onClick={() => {
+                        setDomain(item.domain);
+                        setPrompt(item.prompt);
+                        textareaRef.current?.focus();
+                      }}>Use prompt</Button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
             {requestText && (
-              <section className="mb-5 rounded-2xl border border-border bg-card p-5 shadow-sm">
+              <section className="mb-5 ml-auto max-w-[90%] rounded-2xl rounded-tr-sm bg-primary/10 p-4">
                 <div className="flex items-start gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-foreground">
                     You
@@ -578,6 +505,20 @@ const Workspace = () => {
                   )}
                 </div>
 
+                {instructions.map((message, index) => (
+                  <p key={index} data-latest={index === instructions.length - 1} className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-primary/10 p-4 text-sm">{message}</p>
+                ))}
+                <Ontology catalogue={tools} prompt={[requestText,...instructions].join(" ")} draft={draft} domain={domain} selected={selectedTools} example={example} />
+                {example && (
+                  <details open className="rounded-2xl border bg-card p-4 text-sm">
+                    <summary className="cursor-pointer font-semibold">Original example · simulated conversation</summary>
+                    <div className="mt-3 space-y-3">
+                      {example.conversation.map((line, i) => (
+                        <p key={i} className={i % 2 ? '' : 'ml-auto w-fit rounded-xl bg-secondary p-3'}>{line}</p>
+                      ))}
+                    </div>
+                  </details>
+                )}
                 <ReviewWorkbench
                   draft={draft}
                   onChange={setDraft}
@@ -633,7 +574,7 @@ const Workspace = () => {
                     <Button
                       type="button"
                       onClick={() => void saveAgent()}
-                      disabled={saving || sampleMode || blockers.length > 0}
+                      disabled={saving || refining || sampleMode || blockers.length > 0}
                       className="gap-2"
                     >
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
@@ -652,7 +593,8 @@ const Workspace = () => {
               </div>
             )}
 
-            <div className={cn('sticky bottom-3 z-20 mt-5', !draft && !requestText && 'mt-0')}>
+        </div>
+        <div className="max-h-[45%] shrink-0 overflow-y-auto py-2">
               <form
                 onSubmit={(event) => void handleDraft(event)}
                 className="rounded-2xl border border-border bg-card p-3 shadow-lg shadow-foreground/5"
@@ -687,14 +629,14 @@ const Workspace = () => {
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
+                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                       event.preventDefault();
                       void handleDraft();
                     }
                   }}
-                  placeholder="Describe the AI workforce you want to create…"
+                  placeholder={editing ? "Describe a change to this agent…" : "Describe the AI workforce you want to create…"}
                   aria-label="Describe an AI workforce"
-                  disabled={drafting}
+                  disabled={drafting || refining || saving}
                   className="max-h-44 min-h-12 resize-none border-0 bg-transparent px-2 py-3 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                 />
 
@@ -713,7 +655,7 @@ const Workspace = () => {
                     size="sm"
                     className="gap-1.5 text-muted-foreground"
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={drafting || referenceFiles.length >= 3}
+                    disabled={editing || drafting || referenceFiles.length >= 3}
                   >
                     <Paperclip className="h-4 w-4" />
                     Attach files
@@ -725,7 +667,7 @@ const Workspace = () => {
                     id="workspace-domain"
                     value={domain}
                     onChange={(event) => setDomain(event.target.value)}
-                    disabled={drafting}
+                    disabled={!!draft || drafting}
                     className="h-9 max-w-36 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
                   >
                     {DOMAINS.map((item) => (
@@ -746,7 +688,7 @@ const Workspace = () => {
                       localStorage.setItem('agent-workspace-model', event.target.value);
                     }}
                     title="Visual preference only. The existing backend uses the model configured in Settings."
-                    className="h-9 max-w-48 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+                    className="hidden sm:block h-9 max-w-48 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
                   >
                     {visibleModels.map((model) => (
                       <option key={model} value={model}>
@@ -755,8 +697,8 @@ const Workspace = () => {
                     ))}
                   </select>
 
-                  <span className="text-[10px] text-muted-foreground">
-                    Model preference only · managed by backend Settings
+                  <span className="hidden sm:inline text-[10px] text-muted-foreground">
+                    Model set in Settings
                   </span>
                   <div className="ml-auto flex items-center gap-2">
                     <Button
@@ -773,7 +715,7 @@ const Workspace = () => {
                     <Button
                       type="submit"
                       size="icon"
-                      disabled={drafting || prompt.trim().length < 10}
+                      disabled={drafting || saving || refining || prompt.trim().length < 10}
                       aria-label="Send request"
                       title="Send request"
                       className="h-9 w-9 rounded-full"
@@ -787,29 +729,10 @@ const Workspace = () => {
                   </div>
                 </div>
                 <p className="mt-2 px-2 text-[10px] text-muted-foreground">
-                  Text files only (TXT, MD, CSV, JSON), up to 100 KB each. File content is included in
-                  the existing agent-draft request; no backend contract changes.
+                   {editing ? 'Enter to refine · New request to start over' : 'TXT, MD, CSV or JSON · 100 KB each'} · {tools.length} tools available
                 </p>
               </form>
             </div>
-          </div>
-
-          <div className="space-y-4 xl:sticky xl:top-20">
-            <OntologyPanel draft={draft} />
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-xs font-semibold text-foreground">Connected tools</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {toolsLoading ? 'Checking available tools…' : `${tools.length} available`}
-              </p>
-              {toolsError && (
-                <p className="mt-2 text-xs leading-relaxed text-warning">
-                  Tools require the Studio API and MCP service. You can still prepare a draft without
-                  them.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
     </AppLayout>
   );
